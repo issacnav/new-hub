@@ -1,0 +1,458 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator json {
+  provider = "prisma-json-types-generator"
+  // namespace = "PrismaJson"
+  // clientOutput = "<finds it automatically>"
+  // (./ -> relative to schema, or an importable path to require() it)
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL") // uses connection pooling
+  // directUrl = env("POSTGRES_URL_NON_POOLING") // uses a direct connection
+}
+
+// ******************************************************
+//
+//  Enums
+//
+// ******************************************************
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ContentType {
+  BLOG_POST
+  QUIZ
+  FLASH_CARD_SET
+  REHAB_PLAN
+}
+
+// ******************************************************
+//
+//  System Models
+//
+// ******************************************************
+
+// model Session {
+//   id        String   @id @default(uuid()) 
+//   expiresAt DateTime
+//   userId    String   @unique 
+//   user      User     @relation(fields: [userId], references: [id])
+// }
+
+model Category {
+  id   String @id @default(uuid())
+  name String @unique
+
+  contents   Content[]
+  contentIds String[]
+}
+
+model Content {
+  id          String      @id @default(uuid())
+  slug        String
+  title       String
+  description String?
+  contentType ContentType
+  thumbnailId String
+  thumbnail   Image       @relation(fields: [thumbnailId], references: [id])
+  views       Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  published   Boolean     @default(false)
+  categories  Category[]
+  deck        Deck?
+  blogPost    BlogPost?
+  quiz        Quiz?
+  rehabPlan   RehabPlan?
+
+  @@unique([contentType, slug])
+  @@index([id, slug])
+}
+
+enum VerticalChoices {
+  TOP
+  MIDDLE
+  BOTTOM
+}
+
+enum HorizontalChoices {
+  LEFT
+  CENTER
+  RIGHT
+}
+
+model Image {
+  id                  String    @id @default(uuid())
+  url                 String
+  width               Int
+  height              Int
+  vertical            VerticalChoices @default(MIDDLE)
+  horizontal          HorizontalChoices @default(CENTER)
+  maintainAspectRatio Boolean
+  deleteHash          String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  content             Content[]
+  answerImages        Note[]    @relation("answerImage")
+  questionImages      Note[]    @relation("questionImage")
+}
+
+// ******************************************************
+//
+//  User Models
+//
+// ******************************************************
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String  
+  refresh_token      String? @db.Text
+  access_token       String? @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String? @db.Text
+  session_state      String?
+ 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  @@unique([provider, providerAccountId])
+  @@index([id])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          Role        @default(USER)
+  quizzes       Quiz[]
+  createdDecks  Deck[]
+  blogs         BlogPost[]
+  sessions      Session[]
+  rehabplans    RehabPlan[]
+  reviews       ReviewLog[]
+  decks         UserDeck[]
+  cards         Card[]
+  accounts      Account[]
+  choices       QuizAttemptChoices[]
+ 
+  @@index([id])
+}
+ 
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+ 
+  @@unique([identifier, token])
+}
+
+
+// ******************************************************
+//
+//  Quiz Models
+//
+// ******************************************************
+model Quiz {
+  id        String         @id @default(uuid())
+  // questions QuizQuestions[]
+  content   Content        @relation(fields: [contentId], references: [id])
+  contentId String         @unique
+  user      User           @relation(fields: [userId], references: [id])
+  userId    String
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([id, contentId, userId])
+}
+
+model QuizQuestion {
+  id              String               @id @default(uuid())
+  quiz            Quiz                 @relation(fields: [quizId], references: [id])
+  quizId          String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  question        String
+  thumbnail       String
+  options         QuizQuestionOption[]
+  correctOptionId String
+  explanation     String
+
+  @@unique([quizId, question])
+  @@index([quizId])
+}
+
+model QuizQuestionOption {
+  id             String       @id @default(uuid())
+  value          String
+  QuizQuestion   QuizQuestion @relation(fields: [quizQuestionId], references: [id])
+  quizQuestionId String
+}
+
+model QuizAttempt {
+  id         String    @id @default(uuid())
+  userId     String
+  /// [JsonQuizOrder]
+  questions  Json
+  /// [JsonQuizAnswers]
+  answers    Json
+  startTime  DateTime
+  endTime    DateTime?
+  percentage Int?
+  isTimerOn  Boolean   @default(false)
+
+  quiz   Quiz   @relation(fields: [quizId], references: [id])
+  quizId String
+  quizAttemptChoices QuizAttemptChoices[]
+
+  @@index([quizId, userId])
+}
+
+model QuizAttemptChoices {
+  id            String      @id @default(uuid())
+  action_date   DateTime    @default(now())
+  choices_count Int        
+  quizAttempt   QuizAttempt @relation(fields: [quizAttemptId], references: [id])
+  quizAttemptId String    
+  user          User           @relation(fields: [userId], references: [id])
+  userId        String
+}
+
+// ******************************************************
+//
+//  Blog Models
+//
+// ******************************************************
+
+model BlogPost {
+  id          String  @id @default(uuid())
+  body        Json
+  readingTime Int
+  content     Content @relation(fields: [contentId], references: [id])
+  contentId   String  @unique
+  user        User    @relation(fields: [userId], references: [id])
+  userId      String
+}
+
+// ******************************************************
+//
+//  Flash Card Models
+//
+// ******************************************************
+
+model Deck {
+  id        String     @id @default(uuid())
+  cards     Note[]
+  content   Content    @relation(fields: [contentId], references: [id])
+  contentId String     @unique
+  user      User       @relation(fields: [userId], references: [id])
+  userId    String
+  userDecks UserDeck[]
+  rating    Float      @default(0.0)
+  
+  @@index([userId])
+}
+
+model Note {
+  id              String   @id @default(uuid())
+  deck            Deck     @relation(fields: [deckId], references: [id])
+  deckId          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  question        String
+  questionImageId String?
+  questionImage   Image?   @relation(fields: [questionImageId], references: [id], name: "questionImage")
+  answerImageId   String?
+  answerImage     Image?   @relation(fields: [answerImageId], references: [id], name: "answerImage")
+  hint            String   @default("Hint")
+  extras          String?  @default("extras")
+  answer          String
+  cards           Card[]
+
+  @@unique([deckId, question])
+}
+
+model Card {
+  id         String      @id @default(uuid())
+  note       Note        @relation(fields: [noteId], references: [id])
+  noteId     String
+  user       User        @relation(fields: [userId], references: [id])
+  userId     String
+  /// Card type for SRS mode
+  type       CardType    @default(NEW)
+  /// Due date
+  due        DateTime?
+  /// interval in days
+  interval   Int         @default(0)
+  reps       Int         @default(0)
+  lapses     Int         @default(0)
+  /// FSRS stability
+  stability  Float       @default(0.0)
+  /// FSRS difficulty
+  difficulty Float       @default(0.0)
+  reviews    ReviewLog[]
+}
+
+enum CardType {
+  NEW
+  LEARNING
+  REVIEW
+  RELEARNING
+}
+
+enum CardRating {
+  MANUAL
+  AGAIN
+  HARD
+  GOOD
+  EASY
+}
+
+model ReviewLog {
+  id           DateTime   @id @default(now())
+  card         Card       @relation(fields: [cardId], references: [id])
+  cardId       String
+  user         User       @relation(fields: [userId], references: [id])
+  userId       String
+  rating       CardRating
+  type         CardType
+  due          DateTime
+  stability    Float
+  difficulty   Float
+  elapsed_days Int
+  time         Float
+}
+
+enum UserDeckStatus {
+  ACTIVE
+  COMPLETED
+}
+
+model UserDeck {
+  id                   String         @id @default(uuid())
+  deck                 Deck           @relation(fields: [deckId], references: [id])
+  deckId               String
+  user                 User           @relation(fields: [userId], references: [id])
+  userId               String
+  answerWithTerms      Boolean        @default(false)
+  answerWithDefinition Boolean        @default(false)
+  starredOnly          Boolean        @default(false)
+  shuffle              Boolean        @default(false)
+  /// [UserDeckOrderStore]
+  order                Json
+  /// [UserDeckViewStore]
+  viewStore            Json
+  attempt              Int            @default(0)
+  status               UserDeckStatus @default(ACTIVE)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  finishedAt           DateTime?
+
+  isSpacedRepetition  Boolean        @default(false)
+  @@index([userId])
+}
+
+
+// ******************************************************
+//
+//  Rehab Plan Models
+//
+// ******************************************************
+
+model RehabPlan {
+  id        String      @id @default(uuid())
+  body      String
+  protocols Protocols[]
+  content   Content     @relation(fields: [contentId], references: [id])
+  contentId String      @unique
+  user      User        @relation(fields: [userId], references: [id])
+  userId    String
+}
+
+model Protocols {
+  id            String    @id @default(uuid())
+  rehab         RehabPlan @relation(fields: [rehabId], references: [id])
+  rehabId       String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  protocolTitle String
+  steps         Steps[]
+}
+
+model Steps {
+  id         String    @id @default(uuid())
+  protocol   Protocols @relation(fields: [protocolId], references: [id])
+  protocolId String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  stepValues String[]
+}
+
+model IDGen {
+  id String @id @default(uuid())
+}
+
+
+
+
+// ******************************************************
+//
+//  Deck Models
+//
+//  Decks have 2 modes,
+//  1. Flash Card
+//  2. Spaced Repetition
+//
+//  Flash Cards are cards that are used to learn a concept
+//    - Cards Decks are created by the system.
+//    - Users can play the decks in standard FlashCard mode.
+//      - This will let them choose how many cards to play.
+//      - The system will then create a new deck for them.
+//
+//  Spaced Repetition is a different standard of learning
+//    - Uses the same Decks as Flash Cards.
+//    - Users can play the decks and set the following parameters:
+//      - When there exam is due -> Date
+//      - Maximum amount of questions per day -> number
+//      - Easy Level Time Unit: Minute | Hour | Day | Week | Month
+//      - Easy Level Time Amount: number
+//      - Medium Level Time Unit: Minute | Hour | Day | Week | Month
+//      - Medium Level Time Amount: number
+//      - Hard Level Time Unit: Minute | Hour | Day | Week | Month
+//      - Hard Level Time Amount: number
+//      - Very Hard Level Time Unit: Minute | Hour | Day | Week | Month
+//      - Very Hard Level Time Amount: number
+//      - Has Flashcards: boolean
+//      - Has Multiple Choice: boolean
+//      - Has Written: boolean
+//      - Has Boolean: boolean
+//      - Shuffle Terms: boolean
+//      - Smart Grading: boolean
+//      - Sound Effects: boolean
+//      - Background Music: string
+//    - The system will then create a new deck for them.
+//      
+//
+// ******************************************************

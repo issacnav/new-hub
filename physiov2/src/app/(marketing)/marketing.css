@@ -1,0 +1,112 @@
+.card-1010 {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  min-height: 236px;
+  max-height: 236px;
+  transition: border 0.2s;
+}
+
+.card-1010:hover {
+  border-width: 3px;
+}
+
+.card-1010-desc {
+  transition: 0.3s ease;
+}
+
+.card-1010:before {
+  content: "";
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  bottom: 0;
+  right: 100%;
+  border-radius: 10000px;
+
+  transition: 0.1s ease;
+}
+
+.card-1010:hover:before {
+  transform: scale(5);
+}
+
+.card-1010:after {
+  content: "";
+  background-image: url(/images/anim-bg.png);
+  background-size: 100% 100%;
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  top: 45px;
+  left: 100%;
+  border-radius: 10000px;
+  transition: 0.1s ease;
+}
+
+.card-1010:hover:after {
+  transform: scale(1.5);
+}
+
+.card-1010-purple:before {
+  background: #daacf114;
+}
+
+.card-1010-purple:after {
+  filter: hue-rotate(275deg);
+  opacity: 40%;
+}
+
+.card-1010-pink:before {
+  background-color: #fcb5c11c;
+}
+
+.card-1010-pink:after {
+  opacity: 40%;
+  filter: hue-rotate(-25deg);
+}
+
+.card-1010-gray:before {
+  background-color: #c0e7b01c;
+}
+
+.card-1010-gray:after {
+  opacity: 50%;
+  filter: hue-rotate(100deg);
+}
+
+.card-1010-heading {
+  margin-top: 32px;
+  transition: 0.2s ease;
+}
+
+.card-1010:hover .card-1010-heading {
+  margin-top: 16px;
+}
+
+.card-1010-purple:hover {
+  color: #9922dd !important;
+  border-color: #9922dd;
+}
+
+.card-1010-purple:hover .card-1010-desc {
+  color: #9922dd !important;
+}
+
+.card-1010-pink:hover {
+  color: #dd227c !important;
+  border-color: #dd227c;
+}
+
+.card-1010-pink:hover .card-1010-desc {
+  color: #dd227c !important;
+}
+
+.card-1010-gray:hover {
+  color: #41dd22 !important;
+  border-color: #41dd22;
+}
+
+.card-1010-gray:hover .card-1010-desc {
+  color: #41dd22 !important;
+}

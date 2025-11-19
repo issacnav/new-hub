@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+.editor-class {
+    background-color:white;
+    overflow: hidden;
+    border-bottom-left-radius: 0%;
+    border-bottom-right-radius: 0%;
+    padding: 1rem;
+    border-radius: 12px;
+}
+
+.wrapper-class {
+    width: 100%;
+    min-height: 320px;
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.toolbar-class {
+    margin: 0;
+    border-bottom-left-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+}

@@ -1,0 +1,40 @@
+.carousel {
+  display: flex;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1rem;
+    background: linear-gradient(to right, #f6f7f9 0%, rgba(0, 0, 0, 0) 100%);
+    z-index: 89;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 1rem;
+    background: linear-gradient(to left, #f6f7f9 0%, rgba(0, 0, 0, 0) 100%);
+    z-index: 89;
+  }
+}
+
+.carousel-inner {
+  display: flex;
+  transition: transform 0.5s ease;
+}
+
+.carousel-item {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.carousel-item img {
+  width: 100%;
+  height: auto;
+}

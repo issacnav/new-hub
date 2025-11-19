@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  -webkit-appearance: none;
+  border-radius: 10px;
+  @apply bg-purple-500;
+  overflow: visible;
+  cursor: pointer;
+}

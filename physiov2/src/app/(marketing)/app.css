@@ -1,0 +1,14 @@
+.faq-content {
+  overflow: hidden;
+  transition:
+    max-height 0.2s ease-in-out,
+    opacity 0.2s ease-in-out;
+  max-height: 0;
+  opacity: 0;
+}
+
+.faq-content.open {
+  max-height: 500px; /* Adjust max-height according to your content size */
+  opacity: 1;
+  margin-top: 12px;
+}
